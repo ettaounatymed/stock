@@ -1,4 +1,4 @@
-import { BadgeEuro, TableOfContents, PackageSearch, PackageCheck, ShoppingCart, PlusCircle, BarChart3, Download, ReceiptText } from 'lucide-react';
+import { BadgeEuro, TableOfContents, PackageSearch, PackageCheck, ShoppingCart, PlusCircle, BarChart3, Download, ReceiptText, TrendingUp } from 'lucide-react';
 
 export type ProductRecord = {
   id: string;
@@ -112,6 +112,7 @@ export type TabId =
   | "euro"
   | "add-euro"
   | "euro-history"
+  | "exchange"
   | "statistics"
   | "export"
   | "expenses";
@@ -169,6 +170,7 @@ export const STOCK_TABS: Array<{ id: TabId; label: string; icon: React.ReactNode
   { id: "add-product", label: "Add Product", icon: PlusCircle },
   { id: "add-euro", label: "Add Euro Purchase", icon: BadgeEuro },
   { id: "euro-history", label: "Purchase History", icon: BadgeEuro },
+  { id: "exchange", label: "EUR/MAD Exchange", icon: TrendingUp },
   { id: "statistics", label: "Statistics", icon: BarChart3  },
   { id: "export", label: "Export", icon: Download  },
   { id: "expenses", label: "Expenses", icon: ReceiptText },

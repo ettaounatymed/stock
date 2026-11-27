@@ -15,6 +15,7 @@ import { ProductCard } from "@/components/products/ProductCard";
 import { InStockProducts } from "@/components/stock/InStockProducts";
 import { SoldProducts } from "@/components/sold/SoldProducts";
 import { StatisticsPage } from "@/components/statistics/StatisticsPage";
+import { ExchangePage } from "@/components/exchange/ExchangePage";
 import { ProductFlowChart } from "@/components/statistics/ProductFlowChart";
 import { ExportPanel } from "@/components/export/ExportPanel";
 import { AddEuroPurchase } from "@/components/euro/AddEuroPurchase";
@@ -45,7 +46,7 @@ export default function Home() {
 
   const canEdit = isOwner;
   const showOwnerGate = !ownerLoggedIn;
-  const viewerTabs: TabId[] = ["products", "in-stock", "sold", "statistics", "euro-history", "expenses"];
+  const viewerTabs: TabId[] = ["products", "in-stock", "sold", "statistics", "euro-history", "exchange", "expenses"];
 
   const isOwnerSession = (session: Session | null) => {
     const user = session?.user;
@@ -920,6 +921,8 @@ export default function Home() {
             )}
 
             {activeTab === "statistics" && <StatisticsPage summary={summary} onSelectTab={setActiveTab} />}
+
+            {activeTab === "exchange" && <ExchangePage />}
 
             {activeTab === "export" && <ExportPanel onExport={exportCsv} disabled={records.length === 0} totalCount={records.length} />}
 

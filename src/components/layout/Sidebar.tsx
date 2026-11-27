@@ -16,7 +16,7 @@ export function Sidebar({ activeTab, onSelectTab, visibleTabs, isMobileOpen = fa
   const tabs = visibleTabs ? STOCK_TABS.filter((item) => visibleTabs.includes(item.id)) : STOCK_TABS;
 
   return (
-    <aside className={`app-sidebar rounded-3xl border p-4 transition-all sm:sticky sm:top-6 sm:max-h-[calc(100vh-3rem)] sm:overflow-y-auto sm:p-5 xl:static xl:h-full xl:max-h-full ${isMobileOpen ? "fixed inset-x-3 top-24 z-40 max-h-[70vh] overflow-auto" : "hidden sm:block"}`}>
+    <aside className={`app-sidebar rounded-3xl border p-4 transition-all sm:sticky sm:top-6 sm:max-h-[calc(100dvh-3rem)] sm:overflow-y-auto sm:overscroll-y-contain sm:p-5 xl:static xl:h-full xl:max-h-[calc(100dvh-2rem)] ${isMobileOpen ? "fixed inset-x-3 top-24 z-40 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-y-contain" : "hidden sm:block"}`}>
       <div className="flex items-center justify-between sm:hidden">
         <p className="text-sm font-semibold text-white">Menu</p>
         {onCloseMobile ? (
@@ -66,9 +66,6 @@ export function Sidebar({ activeTab, onSelectTab, visibleTabs, isMobileOpen = fa
         ))}
       </div>
 
-      <div className="mt-4 rounded-2xl border border-blue-400/15 bg-blue-500/[0.07] p-4 text-sm leading-6 text-blue-100/80 sm:mt-6">
-        Add your euro purchases first, then the average rate will be used for product cost and profit.
-      </div>
     </aside>
   );
 }
