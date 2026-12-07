@@ -342,6 +342,11 @@ export default function Home() {
       return;
     }
 
+    const quantityCount = Number(form.quantity);
+    if (!Number.isInteger(quantityCount) || quantityCount < 1) {
+      return;
+    }
+
     const buyCurrency = form.buyCurrency;
     const buyPriceEUR = buyCurrency === "EUR" ? Number(form.buyPriceEUR || 0) : 0;
     const buyPriceMAD = buyCurrency === "MAD" ? Number(form.buyPriceMAD || 0) : 0;
@@ -361,11 +366,13 @@ export default function Home() {
 
     const nextItem: ProductRecord = {
       id: editingId || crypto.randomUUID(),
-      ...form,
+      productName: form.productName,
+      category: form.category,
+      sourceCountry: form.sourceCountry,
       purchaseDate: form.purchaseDate.trim(),
       saleDate,
-      buyCurrency,
       buyPriceEUR: String(buyPriceEUR),
+      buyCurrency,
       buyPriceMAD: String(buyPriceMAD),
       euroRate: String(purchaseTimeEuroRate),
       salePriceMAD: String(salePriceMAD),
@@ -374,7 +381,12 @@ export default function Home() {
       status: shouldBeSold ? "sold" : "in-stock",
     };
 
-    const nextRecords = editingId ? records.map((item) => (item.id === editingId ? nextItem : item)) : [nextItem, ...records];
+    const nextItems = editingId
+      ? [nextItem]
+      : Array.from({ length: quantityCount }, () => ({ ...nextItem, id: crypto.randomUUID() }));
+    const nextRecords = editingId
+      ? records.map((item) => (item.id === editingId ? nextItem : item))
+      : [...nextItems, ...records];
 
     setRecords(nextRecords);
 
@@ -388,12 +400,13 @@ export default function Home() {
     setEditingId(null);
     setForm(emptyProductForm);
     setActiveTab("products");
+    const recordLabel = editingId || quantityCount === 1 ? form.productName : `${quantityCount} × ${form.productName}`;
     window.alert(
       !shouldBeSold
-        ? `${form.productName} ${editingId ? "updated" : "added"} to stock. Profit will be calculated after sale.`
+        ? `${recordLabel} ${editingId ? "updated" : "added"} to stock. Profit will be calculated after sale.`
         : buyCurrency === "MAD" || euroRateForCost > 0
-          ? `${form.productName} ${editingId ? "updated" : "added"}. Profit: ${profitMAD.toFixed(2)} MAD.`
-          : `${form.productName} ${editingId ? "updated" : "added"}. Profit will be calculated when euro purchase history is available.`,
+          ? `${recordLabel} ${editingId ? "updated" : "added"}. Profit: ${profitMAD.toFixed(2)} MAD.`
+          : `${recordLabel} ${editingId ? "updated" : "added"}. Profit will be calculated when euro purchase history is available.`,
     );
   };
 
@@ -620,6 +633,7 @@ export default function Home() {
       salePriceMAD: item.salePriceMAD,
       notes: item.notes,
       imei: item.imei || "",
+      quantity: "1",
     });
     setActiveTab("add-product");
   };

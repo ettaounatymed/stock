@@ -46,6 +46,7 @@ export function ProductForm({ form, canEdit, editingId, effectiveEuroRate, onCha
               <option>Phone</option>
               <option>Clothes</option>
               <option>Accessories</option>
+              <option>Perfume</option>
               <option>Other</option>
             </select>
           </label>
@@ -60,6 +61,14 @@ export function ProductForm({ form, canEdit, editingId, effectiveEuroRate, onCha
             </select>
           </label>
         </div>
+
+        {!editingId ? (
+          <label className="block text-sm text-slate-100">
+            Quantity
+            <input type="number" min="1" step="1" name="quantity" value={form.quantity} onChange={onChange} className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-cyan-400" />
+            <span className="mt-1 block text-xs text-slate-400">Buy price is entered per item.</span>
+          </label>
+        ) : null}
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block text-sm text-slate-100">

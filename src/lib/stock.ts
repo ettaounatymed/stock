@@ -28,6 +28,7 @@ export type EuroPurchaseRecord = {
 export type ProductFormValues = {
   productName: string;
   category: string;
+  quantity: string;
   sourceCountry: string;
   purchaseDate: string;
   saleDate: string;
@@ -120,6 +121,7 @@ export type TabId =
 export const emptyProductForm: ProductFormValues = {
   productName: "",
   category: "Phone",
+  quantity: "1",
   sourceCountry: "Spain",
   purchaseDate: "",
   saleDate: "",
