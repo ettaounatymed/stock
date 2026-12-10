@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { isSupabaseConfigured, supabase, SUPABASE_TABLES } from "@/lib/supabase";
-import { emptyEuroForm, emptyExpenseForm, emptyProductForm, getProductBuyCostMAD, getProductStatus, normalizeDateForInput, type ExpenseAllocation, type ExpenseFormValues, type ExpenseRecord, type EuroFormValues, type EuroPurchaseRecord, type ProductFormValues, type ProductRecord, type StockSummary, type TabId } from "@/lib/stock";
+import { emptyEuroForm, emptyExpenseForm, emptyProductForm, getProductBuyCostMAD, getProductStatus, isProductGift, normalizeDateForInput, type ExpenseAllocation, type ExpenseFormValues, type ExpenseRecord, type EuroFormValues, type EuroPurchaseRecord, type ProductFormValues, type ProductRecord, type StockSummary, type TabId } from "@/lib/stock";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Menu, X } from "lucide-react";
@@ -327,6 +327,16 @@ export default function Home() {
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
+    if (event.target instanceof HTMLInputElement && event.target.type === "checkbox") {
+      const { checked } = event.target;
+      setForm((prev) => ({
+        ...prev,
+        isGift: checked,
+        salePriceMAD: checked ? "0" : Number(prev.salePriceMAD) === 0 ? "" : prev.salePriceMAD,
+      }));
+      return;
+    }
+
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -357,9 +367,13 @@ export default function Home() {
         : averageEuroRate
       : 0;
     const euroRateForCost = buyCurrency === "EUR" ? averageEuroRate || purchaseTimeEuroRate : 0;
-    const salePriceMAD = Number(form.salePriceMAD || 0);
     const saleDate = form.saleDate.trim();
-    const shouldBeSold = Boolean(saleDate && salePriceMAD > 0);
+    if (form.isGift && !saleDate) {
+      setAuthStatus("A sale date is required when marking a product as a gift.");
+      return;
+    }
+    const salePriceMAD = form.isGift ? 0 : Number(form.salePriceMAD || 0);
+    const shouldBeSold = Boolean(saleDate && (form.isGift || salePriceMAD > 0));
 
     const purchaseCostMAD = buyCurrency === "MAD" ? buyPriceMAD : buyPriceEUR * euroRateForCost;
     const profitMAD = buyCurrency === "MAD" || euroRateForCost > 0 ? salePriceMAD - purchaseCostMAD : 0;
@@ -631,6 +645,7 @@ export default function Home() {
       buyPriceMAD: item.buyPriceMAD || "",
       euroRate: Number(item.euroRate || 0) > 0 ? item.euroRate : "",
       salePriceMAD: item.salePriceMAD,
+      isGift: isProductGift(item),
       notes: item.notes,
       imei: item.imei || "",
       quantity: "1",
@@ -733,7 +748,7 @@ export default function Home() {
         purchaseTimeEuroRate > 0 ? purchaseTimeEuroRate.toFixed(2) : "",
         buyCostMAD.toFixed(2),
         item.salePriceMAD,
-        status === "sold" ? "Sold" : "In stock",
+        isProductGift(item) ? "Gift" : status === "sold" ? "Sold" : "In stock",
         item.imei || "",
         profitMAD,
         item.notes,

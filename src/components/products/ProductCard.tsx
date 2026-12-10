@@ -2,7 +2,7 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 import type { ProductRecord } from "@/lib/stock";
-import { getProductBuyCostMAD, getProductStatus } from "@/lib/stock";
+import { getProductBuyCostMAD, getProductStatus, isProductGift } from "@/lib/stock";
 
 type ProductCardProps = {
   item: ProductRecord;
@@ -19,6 +19,7 @@ export function ProductCard({ item, averageEuroRate, allocatedExpenseMAD = 0, ca
   const buyCostMAD = getProductBuyCostMAD(item, averageEuroRate);
   const realCostMAD = buyCostMAD + allocatedExpenseMAD;
   const status = getProductStatus(item);
+  const isGift = isProductGift(item);
   const profitMAD = status === "sold" && (item.buyCurrency === "MAD" || euroRateForCost > 0)
     ? Number(item.salePriceMAD || 0) - realCostMAD
     : null;
@@ -46,7 +47,7 @@ export function ProductCard({ item, averageEuroRate, allocatedExpenseMAD = 0, ca
               : "border-blue-400/20 bg-blue-500/[0.08] text-blue-200"
           }`}>
             <span className={`h-1.5 w-1.5 rounded-full ${status === "sold" ? "bg-emerald-400" : "bg-blue-400"}`} />
-            {status === "sold" ? "Sold" : "In stock"}
+            {isGift ? "Gift" : status === "sold" ? "Sold" : "In stock"}
           </span>
           {canEdit ? (
             <>

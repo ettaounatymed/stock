@@ -78,7 +78,7 @@ export function ProductForm({ form, canEdit, editingId, effectiveEuroRate, onCha
 
           <label className="block text-sm text-slate-100">
             Sale date
-            <input type="date" name="saleDate" value={form.saleDate} onChange={onChange} className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-cyan-400" />
+            <input type="date" name="saleDate" value={form.saleDate} onChange={onChange} required={form.isGift} className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-cyan-400" />
           </label>
         </div>
 
@@ -123,13 +123,20 @@ export function ProductForm({ form, canEdit, editingId, effectiveEuroRate, onCha
         </div>
 
         <p className="rounded-2xl border border-cyan-400/20 bg-cyan-400/10 p-3 text-sm text-cyan-50">
-          If you enter both a sale date and a sell price, the item will be marked as sold automatically. Leave them empty to keep it in stock.
+          Enter a sale date and price to record a sale, or mark the item as a gift to record a 0 MAD sale. Leave sale details empty to keep it in stock.
         </p>
 
-        <label className="block text-sm text-slate-100">
-          Sale price (MAD)
-          <input type="number" step="0.01" name="salePriceMAD" value={form.salePriceMAD} onChange={onChange} placeholder="4200" className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-cyan-400" />
-        </label>
+        <div className="block text-sm text-slate-100">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="isGift" checked={form.isGift} onChange={onChange} className="h-4 w-4 accent-cyan-400" />
+            This product was given as a gift (0 MAD)
+          </label>
+          <label className="mt-2 block">
+            Sale price (MAD)
+            <input type="number" min="0" step="0.01" name="salePriceMAD" value={form.salePriceMAD} onChange={onChange} placeholder="4200" disabled={form.isGift} className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-cyan-400 disabled:cursor-not-allowed disabled:opacity-60" />
+          </label>
+          {form.isGift ? <span className="mt-1 block text-xs text-cyan-100">Gift products are recorded as sold for 0 MAD and their purchase cost counts as a loss.</span> : null}
+        </div>
 
         <label className="block text-sm text-slate-100">
           Notes

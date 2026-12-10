@@ -29,6 +29,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
    Run `supabase/expenses.sql` in the SQL editor to create the expense tables. Its product-allocation foreign key uses `ON DELETE CASCADE`, so removing a product also removes its expense allocations.
 3. Copy the project URL and anon key into `.env.local` using `.env.example` as the template.
    If the `stock_records` table already exists, run `supabase/product-purchase-currency.sql` in the Supabase SQL editor to add the purchase-currency fields.
+   Gifts are recorded as sold products with a sale date and a sale price of `0` MAD, so no additional database column is needed.
 4. Add the owner email to `.env.local` so the existing owner account keeps edit access:
 
     ```env

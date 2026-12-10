@@ -37,6 +37,7 @@ export type ProductFormValues = {
   buyPriceMAD: string;
   euroRate: string;
   salePriceMAD: string;
+  isGift: boolean;
   notes: string;
   imei: string;
 };
@@ -130,6 +131,7 @@ export const emptyProductForm: ProductFormValues = {
   buyPriceMAD: "",
   euroRate: "",
   salePriceMAD: "",
+  isGift: false,
   notes: "",
   imei: "",
 };
@@ -184,6 +186,10 @@ export const getProductStatus = (item: Pick<ProductRecord, "status" | "saleDate"
   }
 
   return item.status === "sold" ? "sold" : "in-stock";
+};
+
+export const isProductGift = (item: Pick<ProductRecord, "status" | "salePriceMAD">) => {
+  return item.status === "sold" && Number(item.salePriceMAD || 0) === 0;
 };
 
 export const getProductBuyCostMAD = (item: Pick<ProductRecord, "buyCurrency" | "buyPriceEUR" | "buyPriceMAD" | "euroRate">, averageEuroRate = 0) => {
