@@ -37,6 +37,18 @@ type Metric = {
 };
 
 export function StatisticsPage({ summary, onSelectTab }: StatisticsPageProps) {
+  const soldCategories = summary.categoryProfits.filter((category) => category.soldCount > 0);
+  const topProfitCategory = soldCategories.reduce<(typeof soldCategories)[number] | null>(
+    (best, category) => !best || category.profitMAD > best.profitMAD ? category : best,
+    null,
+  );
+  const topMarginCategory = soldCategories
+    .filter((category) => category.costMAD > 0)
+    .reduce<(typeof soldCategories)[number] | null>(
+      (best, category) => !best || category.profitMargin > best.profitMargin ? category : best,
+      null,
+    );
+
   const metrics: Metric[] = [
     { label: "In stock", value: String(summary.inStockCount), detail: "Available products", icon: Package, tab: "in-stock" },
     { label: "Sold", value: String(summary.soldCount), detail: "Completed sales", icon: ShoppingBag, tab: "sold" },
@@ -116,6 +128,61 @@ export function StatisticsPage({ summary, onSelectTab }: StatisticsPageProps) {
           <SalesChart soldCount={summary.soldCount} inStockCount={summary.inStockCount} />
         </section>
 
+        <section className="mt-7" aria-labelledby="category-profit-heading">
+          <div className="mb-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-300">Profit drivers</p>
+            <h3 id="category-profit-heading" className="mt-1 text-lg font-semibold text-white">Profit by category</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-400">
+              Profit includes product costs and allocated expenses. General expenses are shared by each category&apos;s sales revenue.
+            </p>
+          </div>
+
+          <div className="mb-3 grid gap-3 sm:grid-cols-2">
+            <ProfitInsight
+              label="Highest total profit"
+              category={topProfitCategory?.category}
+              value={topProfitCategory ? `${topProfitCategory.profitMAD.toFixed(2)} MAD` : "No sales yet"}
+            />
+            <ProfitInsight
+              label="Best profit margin"
+              category={topMarginCategory ? `${topMarginCategory.category} · ${topMarginCategory.profitMargin.toFixed(1)}%` : undefined}
+              value={topMarginCategory ? `${topMarginCategory.profitMAD.toFixed(2)} MAD profit` : "No sales yet"}
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {summary.categoryProfits.map((category) => (
+              <article key={category.category} className="rounded-2xl border border-white/[0.07] bg-[#0a1934]/80 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="font-semibold text-white">{category.category}</h4>
+                    <p className="mt-1 text-xs text-slate-400">{category.soldCount} sold · {category.revenueMAD.toFixed(2)} MAD revenue</p>
+                  </div>
+                  <p className={`shrink-0 text-right text-lg font-semibold ${category.profitMAD >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                    {category.profitMAD.toFixed(2)} MAD
+                  </p>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.07] pt-3 text-xs">
+                  <div>
+                    <p className="text-slate-500">Margin</p>
+                    <p className="mt-1 font-medium text-slate-200">{category.profitMargin.toFixed(1)}%</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Total sold cost</p>
+                    <p className="mt-1 font-medium text-slate-200">{category.costMAD.toFixed(2)} MAD</p>
+                  </div>
+                  <div className="col-span-2">
+                    <p className="text-slate-500">Unsold stock cost</p>
+                    <p className="mt-1 font-medium text-slate-200">
+                      {category.inStockCount} products · {category.inventoryCostMAD.toFixed(2)} MAD tied up
+                    </p>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
         <section className="mt-7" aria-labelledby="details-heading">
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
@@ -171,6 +238,16 @@ export function StatisticsPage({ summary, onSelectTab }: StatisticsPageProps) {
           </p>
         </footer>
       </div>
+    </article>
+  );
+}
+
+function ProfitInsight({ label, category, value }: { label: string; category?: string; value: string }) {
+  return (
+    <article className="rounded-2xl border border-cyan-400/10 bg-cyan-400/[0.04] p-4">
+      <p className="text-xs text-slate-400">{label}</p>
+      <p className="mt-1 font-semibold text-cyan-200">{category || value}</p>
+      {category ? <p className="mt-1 text-xs text-slate-400">{value}</p> : null}
     </article>
   );
 }

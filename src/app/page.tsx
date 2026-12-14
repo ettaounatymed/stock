@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { isSupabaseConfigured, supabase, SUPABASE_TABLES } from "@/lib/supabase";
-import { emptyEuroForm, emptyExpenseForm, emptyProductForm, getProductBuyCostMAD, getProductStatus, isProductGift, normalizeDateForInput, type ExpenseAllocation, type ExpenseFormValues, type ExpenseRecord, type EuroFormValues, type EuroPurchaseRecord, type ProductFormValues, type ProductRecord, type StockSummary, type TabId } from "@/lib/stock";
+import { emptyEuroForm, emptyExpenseForm, emptyProductForm, getProductBuyCostMAD, getProductStatus, isProductGift, normalizeDateForInput, normalizeProductCategory, type ExpenseAllocation, type ExpenseFormValues, type ExpenseRecord, type EuroFormValues, type EuroPurchaseRecord, type ProductFormValues, type ProductRecord, type StockSummary, type TabId } from "@/lib/stock";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Menu, X } from "lucide-react";
@@ -273,6 +273,44 @@ export default function Home() {
       return sum + getProductBuyCostMAD(item, averageEuroRate) + (expenseCostByProduct[item.id] || 0);
     }, 0);
 
+    const categoryNames = new Set(["Mobile", "Clothes", "Perfume"]);
+    records.forEach((item) => {
+      categoryNames.add(normalizeProductCategory(item.category));
+    });
+
+    const totalSoldRevenueMAD = soldItems.reduce((sum, item) => sum + Number(item.salePriceMAD || 0), 0);
+    const categoryProfits = Array.from(categoryNames, (category) => {
+      const categoryRecords = records.filter((item) => normalizeProductCategory(item.category) === category);
+      const categorySoldItems = categoryRecords.filter((item) => getProductStatus(item) === "sold");
+      const categoryRevenueMAD = categorySoldItems.reduce((sum, item) => sum + Number(item.salePriceMAD || 0), 0);
+      const categoryProductCostMAD = categorySoldItems.reduce((sum, item) => {
+        return sum + getProductBuyCostMAD(item, averageEuroRate) + (expenseCostByProduct[item.id] || 0);
+      }, 0);
+      const generalExpenseShare = totalSoldRevenueMAD > 0
+        ? categoryRevenueMAD / totalSoldRevenueMAD
+        : soldItems.length > 0
+          ? categorySoldItems.length / soldItems.length
+          : 0;
+      const categoryCostMAD = categoryProductCostMAD + generalExpenseCostMAD * generalExpenseShare;
+      const categoryProfitMAD = categoryRevenueMAD - categoryCostMAD;
+      const inventoryCostMAD = categoryRecords
+        .filter((item) => getProductStatus(item) === "in-stock")
+        .reduce((sum, item) => {
+          return sum + getProductBuyCostMAD(item, averageEuroRate) + (expenseCostByProduct[item.id] || 0);
+        }, 0);
+
+      return {
+        category,
+        soldCount: categorySoldItems.length,
+        inStockCount: categoryRecords.filter((item) => getProductStatus(item) === "in-stock").length,
+        revenueMAD: categoryRevenueMAD,
+        costMAD: categoryCostMAD,
+        profitMAD: categoryProfitMAD,
+        profitMargin: categoryCostMAD > 0 ? (categoryProfitMAD / categoryCostMAD) * 100 : 0,
+        inventoryCostMAD,
+      };
+    });
+
     const totalSellMAD = records.reduce((sum, item) => sum + Number(item.salePriceMAD || 0), 0);
     const averageProfitPerSoldItem = soldItems.length > 0 ? soldProfit / soldItems.length : 0;
     const profitMargin = soldBuyCostMAD > 0 ? (soldProfit / soldBuyCostMAD) * 100 : 0;
@@ -302,6 +340,7 @@ export default function Home() {
       lowStockCount,
       lowStockThreshold,
       lowStockAlert,
+      categoryProfits,
     };
   }, [records, euroPurchases, averageEuroRate, expenseCostByProduct, generalExpenseCostMAD]);
 

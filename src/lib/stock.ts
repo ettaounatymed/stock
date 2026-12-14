@@ -84,6 +84,17 @@ export type ExpenseFormValues = {
   manualAllocations: Record<string, string>;
 };
 
+export type ProductCategoryProfit = {
+  category: string;
+  soldCount: number;
+  inStockCount: number;
+  revenueMAD: number;
+  costMAD: number;
+  profitMAD: number;
+  profitMargin: number;
+  inventoryCostMAD: number;
+};
+
 export type StockSummary = {
   totalItems: number;
   inStockCount: number;
@@ -103,6 +114,7 @@ export type StockSummary = {
   lowStockCount: number;
   lowStockThreshold: number;
   lowStockAlert: boolean;
+  categoryProfits: ProductCategoryProfit[];
 };
 
 export type TabId =
@@ -199,4 +211,20 @@ export const getProductBuyCostMAD = (item: Pick<ProductRecord, "buyCurrency" | "
 
   const euroRate = averageEuroRate || Number(item.euroRate || 0);
   return Number(item.buyPriceEUR || 0) * euroRate;
+};
+
+export const normalizeProductCategory = (category: string) => {
+  const normalizedCategory = category.trim().toLowerCase();
+
+  if (["phone", "phones", "mobile", "mobiles", "smartphone", "smartphones"].includes(normalizedCategory)) {
+    return "Mobile";
+  }
+  if (["clothes", "clothing"].includes(normalizedCategory)) {
+    return "Clothes";
+  }
+  if (["perfume", "perfumes"].includes(normalizedCategory)) {
+    return "Perfume";
+  }
+
+  return category.trim() || "Other";
 };
