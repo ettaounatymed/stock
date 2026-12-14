@@ -959,6 +959,7 @@ export default function Home() {
               <ExpensesPage
                 expenses={expenses}
                 products={records}
+                expenseCostByProduct={expenseCostByProduct}
                 form={expenseForm}
                 canEdit={canEdit}
                 editingId={editingExpenseId}

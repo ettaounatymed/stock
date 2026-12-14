@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import type { ExpenseCategory, ExpenseFormValues, ExpenseRecord, ProductRecord } from "@/lib/stock";
+import { getProductStatus, isProductGift, type ExpenseCategory, type ExpenseFormValues, type ExpenseRecord, type ProductRecord } from "@/lib/stock";
 
 const categories: ExpenseCategory[] = ["Import", "Transport", "Delivery", "Packaging", "Customs", "Other"];
 const PAGE_SIZE = 8;
@@ -18,6 +18,7 @@ const categoryIcons: Record<ExpenseCategory, string> = {
 type ExpensesPageProps = {
   expenses: ExpenseRecord[];
   products: ProductRecord[];
+  expenseCostByProduct: Record<string, number>;
   form: ExpenseFormValues;
   canEdit: boolean;
   editingId: string | null;
@@ -36,7 +37,7 @@ const formatTotals = (items: ExpenseRecord[]) => {
   return [eur > 0 ? formatMoney(eur, "EUR") : "", mad > 0 ? formatMoney(mad, "MAD") : ""].filter(Boolean).join(" + ") || "0.00";
 };
 
-export function ExpensesPage({ expenses, products, form, canEdit, editingId, onChange, onProductToggle, onManualAllocationChange, onSubmit, onEdit, onDelete }: ExpensesPageProps) {
+export function ExpensesPage({ expenses, products, expenseCostByProduct, form, canEdit, editingId, onChange, onProductToggle, onManualAllocationChange, onSubmit, onEdit, onDelete }: ExpensesPageProps) {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<ExpenseCategory | "all">("all");
   const [fromDate, setFromDate] = useState("");
@@ -109,7 +110,7 @@ export function ExpensesPage({ expenses, products, form, canEdit, editingId, onC
         </article>
       </div> : null}
 
-      {view === "add" ? <ExpenseForm form={form} products={products} canEdit={canEdit} editingId={editingId} onChange={onChange} onProductToggle={onProductToggle} onManualAllocationChange={onManualAllocationChange} onSubmit={onSubmit} onCancel={() => setView("history")} /> : null}
+      {view === "add" ? <ExpenseForm form={form} products={products} expenseCostByProduct={expenseCostByProduct} canEdit={canEdit} editingId={editingId} onChange={onChange} onProductToggle={onProductToggle} onManualAllocationChange={onManualAllocationChange} onSubmit={onSubmit} onCancel={() => setView("history")} /> : null}
 
       {view === "history" ? <article className="overflow-hidden rounded-3xl border border-white/10 bg-white/10 shadow-xl shadow-black/20 backdrop-blur-xl">
         <div className="border-b border-white/10 px-5 py-4"><p className="text-sm text-slate-300">{filteredExpenses.length} visible / {expenses.length} total</p></div>
@@ -129,20 +130,76 @@ function Metric({ label, value }: { label: string; value: string }) {
   return <article className="rounded-3xl border border-white/10 bg-slate-950/60 p-5 shadow-lg shadow-black/20"><p className="text-sm text-slate-300">{label}</p><p className="mt-3 text-2xl font-semibold text-white">{value}</p></article>;
 }
 
-function ProductPicker({ products, selectedIds, onToggle }: { products: ProductRecord[]; selectedIds: string[]; onToggle: (productId: string) => void }) {
+type ProductFilter = "all" | "in-stock" | "sold" | "has-expenses" | "no-expenses";
+
+function ProductPicker({ products, selectedIds, expenseCostByProduct, onToggle }: {
+  products: ProductRecord[];
+  selectedIds: string[];
+  expenseCostByProduct: Record<string, number>;
+  onToggle: (productId: string) => void;
+}) {
   const [query, setQuery] = useState("");
+  const [productFilter, setProductFilter] = useState<ProductFilter>("all");
   const selectedProducts = products.filter((product) => selectedIds.includes(product.id));
-  const filteredProducts = products.filter((product) => [product.productName, product.imei || "", product.purchaseDate, product.sourceCountry, product.id].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredProducts = products.filter((product) => {
+    const matchesSearch = [product.productName, product.imei || "", product.purchaseDate, product.sourceCountry, product.id]
+      .join(" ")
+      .toLowerCase()
+      .includes(normalizedQuery);
+    const status = getProductStatus(product);
+    const hasExpenses = Object.prototype.hasOwnProperty.call(expenseCostByProduct, product.id);
+    const matchesFilter = productFilter === "all"
+      || (productFilter === "in-stock" && status === "in-stock")
+      || (productFilter === "sold" && status === "sold")
+      || (productFilter === "has-expenses" && hasExpenses)
+      || (productFilter === "no-expenses" && !hasExpenses);
+
+    return matchesSearch && matchesFilter;
+  });
+  const filters: Array<{ value: ProductFilter; label: string }> = [
+    { value: "all", label: "All" },
+    { value: "in-stock", label: "In stock" },
+    { value: "sold", label: "Sold" },
+    { value: "has-expenses", label: "Has expenses" },
+    { value: "no-expenses", label: "No expenses" },
+  ];
 
   return <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/55 p-4 sm:p-5">
     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm font-medium text-slate-200">Choose products to attach</p><p className="text-xs text-slate-500">Search by name, IMEI, date, country, or ID</p></div>
-    {selectedProducts.length > 0 ? <div className="mt-4 rounded-xl border border-cyan-400/20 bg-cyan-400/[0.06] p-3"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">{selectedIds.length} product{selectedIds.length === 1 ? "" : "s"} selected</p><div className="mt-2 flex flex-wrap gap-2">{selectedProducts.map((product) => <button key={product.id} type="button" onClick={() => onToggle(product.id)} className="rounded-lg border border-cyan-400/35 bg-cyan-400/15 px-3 py-2 text-xs text-cyan-50 transition hover:border-cyan-300 hover:bg-cyan-400/25">✓ {product.productName} · {product.purchaseDate || "No date"} ×</button>)}</div></div> : <div className="mt-4 rounded-xl border border-dashed border-white/15 px-4 py-3 text-sm text-slate-500">No products selected yet.</div>}
+    {selectedProducts.length > 0 ? <div className="mt-4 rounded-xl border border-cyan-400/20 bg-cyan-400/[0.06] p-3"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">{selectedIds.length} product{selectedIds.length === 1 ? "" : "s"} selected</p><div className="mt-2 flex flex-wrap gap-2">{selectedProducts.map((product) => <button key={product.id} type="button" onClick={() => onToggle(product.id)} className="rounded-lg border border-cyan-400/35 bg-cyan-400/15 px-3 py-2 text-xs text-cyan-50 transition hover:border-cyan-300 hover:bg-cyan-400/25">✓ {product.productName} · {product.purchaseDate || "No date"} · {product.imei || product.id.slice(0, 8)} ×</button>)}</div></div> : <div className="mt-4 rounded-xl border border-dashed border-white/15 px-4 py-3 text-sm text-slate-500">No products selected yet.</div>}
     <div className="relative mt-4"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, IMEI, date, country..." className="field pl-10" /></div>
-    <div className="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
+    <div className="mt-3 flex flex-wrap gap-2" aria-label="Filter products">
+      {filters.map((filter) => <button key={filter.value} type="button" aria-pressed={productFilter === filter.value} onClick={() => setProductFilter(filter.value)} className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${productFilter === filter.value ? "border-cyan-400/60 bg-cyan-400/15 text-cyan-100" : "border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/20 hover:text-slate-200"}`}>{filter.label}</button>)}
+    </div>
+    <div className="mt-4 max-h-96 space-y-2 overflow-y-auto pr-1">
       {filteredProducts.length === 0 ? <p className="p-3 text-sm text-slate-400">No matching products.</p> : filteredProducts.map((product) => {
         const isSelected = selectedIds.includes(product.id);
-        return <button key={product.id} type="button" onClick={() => onToggle(product.id)} className={`flex min-h-[72px] w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition ${isSelected ? "border-cyan-400/60 bg-cyan-400/10 shadow-[0_0_0_1px_rgba(34,211,238,0.12)]" : "border-white/10 bg-white/[0.02] hover:border-cyan-400/30 hover:bg-white/5"}`}>
-          <span className="min-w-0"><span className="block truncate text-sm font-semibold text-white">{product.productName}</span><span className="mt-1 block truncate text-xs text-slate-400">{product.purchaseDate || "No date"} · {product.sourceCountry || "Unknown country"}</span><span className="mt-1 block truncate text-[11px] text-slate-500">{product.imei ? `IMEI: ${product.imei}` : `Product ID: ${product.id.slice(0, 8)}`}</span></span><span className={`ml-3 flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-semibold ${isSelected ? "bg-cyan-400 text-slate-950" : "bg-white/10 text-slate-300"}`}>{isSelected ? "✓ Selected" : "Select"}</span>
+        const status = getProductStatus(product);
+        const isGift = isProductGift(product);
+        const hasExpenses = Object.prototype.hasOwnProperty.call(expenseCostByProduct, product.id);
+        const buyPrice = product.buyCurrency === "MAD"
+          ? `${Number(product.buyPriceMAD || 0).toFixed(2)} MAD`
+          : `${Number(product.buyPriceEUR || 0).toFixed(2)} EUR`;
+        const saleDetails = status === "sold"
+          ? `${isGift ? "Gift · " : ""}${Number(product.salePriceMAD || 0).toFixed(2)} MAD`
+          : "Not sold yet";
+        const previousExpenses = hasExpenses
+          ? `${Number(expenseCostByProduct[product.id] || 0).toFixed(2)} MAD`
+          : "None";
+
+        return <button key={product.id} type="button" onClick={() => onToggle(product.id)} className={`flex w-full items-start justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${isSelected ? "border-cyan-400/60 bg-cyan-400/10 shadow-[0_0_0_1px_rgba(34,211,238,0.12)]" : "border-white/10 bg-white/[0.02] hover:border-cyan-400/30 hover:bg-white/5"}`}>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-2"><span className="truncate text-sm font-semibold text-white">{product.productName}</span><span className="text-[11px] text-slate-400">{product.category}</span><span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${status === "sold" ? "border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-200" : "border-blue-400/20 bg-blue-500/[0.08] text-blue-200"}`}>{status === "sold" ? "Sold" : "In stock"}</span></span>
+            <span className="mt-1 block truncate text-xs text-slate-400">{product.purchaseDate || "No date"} · {product.sourceCountry || "Unknown country"}</span>
+            <span className="mt-1 block truncate text-[11px] text-slate-500">{product.imei ? `IMEI: ${product.imei}` : `Product ID: ${product.id.slice(0, 8)}`}</span>
+            <span className="mt-2 grid gap-x-4 gap-y-1 text-[11px] text-slate-400 sm:grid-cols-2">
+              <span>Buy: {buyPrice}</span>
+              <span>{status === "sold" ? `Sale: ${saleDetails}` : saleDetails}</span>
+              <span>Previous expenses: {previousExpenses}</span>
+            </span>
+          </span>
+          <span className={`mt-1 flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-semibold ${isSelected ? "bg-cyan-400 text-slate-950" : "bg-white/10 text-slate-300"}`}>{isSelected ? "✓ Selected" : "Select"}</span>
         </button>;
       })}
     </div>
@@ -151,7 +208,7 @@ function ProductPicker({ products, selectedIds, onToggle }: { products: ProductR
 
 type ExpenseFormProps = Omit<ExpensesPageProps, "expenses" | "onEdit" | "onDelete"> & { onCancel: () => void };
 
-function ExpenseForm({ form, products, canEdit, editingId, onChange, onProductToggle, onManualAllocationChange, onSubmit, onCancel }: ExpenseFormProps) {
+function ExpenseForm({ form, products, expenseCostByProduct, canEdit, editingId, onChange, onProductToggle, onManualAllocationChange, onSubmit, onCancel }: ExpenseFormProps) {
   const amount = Number(form.amount || 0);
   const equalAmount = form.productIds.length > 0 ? amount / form.productIds.length : 0;
   const manualTotal = form.productIds.reduce((total, productId) => total + Number(form.manualAllocations[productId] || 0), 0);
@@ -184,7 +241,7 @@ function ExpenseForm({ form, products, canEdit, editingId, onChange, onProductTo
 
         <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-4 sm:p-5">
           <div className="mb-1 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-200">03 · Product allocation</p><p className="mt-1 text-sm text-slate-400">Leave empty for a general business expense.</p></div><span className="text-xs text-slate-500">{form.productIds.length} selected</span></div>
-          {products.length ? <ProductPicker products={products} selectedIds={form.productIds} onToggle={onProductToggle} /> : <p className="mt-4 rounded-2xl border border-dashed border-white/15 p-5 text-sm text-slate-400">Add products first to allocate this cost.</p>}
+          {products.length ? <ProductPicker products={products} selectedIds={form.productIds} expenseCostByProduct={expenseCostByProduct} onToggle={onProductToggle} /> : <p className="mt-4 rounded-2xl border border-dashed border-white/15 p-5 text-sm text-slate-400">Add products first to allocate this cost.</p>}
         </section>
 
         {form.productIds.length > 0 ? <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-4 sm:p-5"><div className="mb-4"><p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-200">04 · Split method</p><p className="mt-1 text-sm text-slate-400">Choose how this expense is distributed.</p></div><div className="grid gap-3 sm:grid-cols-2"><label className={`cursor-pointer rounded-2xl border p-4 transition ${form.allocationMethod === "equal" ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-slate-950/30 hover:border-white/20"}`}><input type="radio" name="allocationMethod" value="equal" checked={form.allocationMethod === "equal"} onChange={onChange} className="mr-2" /><span className="font-semibold text-white">Equal split</span><span className="mt-1 block text-xs text-slate-400">{equalAmount > 0 ? `${equalAmount.toFixed(2)} ${form.currency} per product` : "Divide evenly between products"}</span></label><label className={`cursor-pointer rounded-2xl border p-4 transition ${form.allocationMethod === "manual" ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-slate-950/30 hover:border-white/20"}`}><input type="radio" name="allocationMethod" value="manual" checked={form.allocationMethod === "manual"} onChange={onChange} className="mr-2" /><span className="font-semibold text-white">Manual split</span><span className="mt-1 block text-xs text-slate-400">Assign a specific amount to each product</span></label></div>{form.allocationMethod === "manual" ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{form.productIds.map((productId) => { const product = products.find((item) => item.id === productId); return <label key={productId} className="rounded-xl border border-white/10 bg-slate-950/40 p-3 text-xs text-slate-300"><span className="block truncate font-medium text-white">{product?.productName || "Unknown product"}</span><span className="mt-1 block text-slate-500">{product?.purchaseDate || "No date"} · {product?.imei || productId.slice(0, 8)}</span><input type="number" min="0" step="0.01" value={form.manualAllocations[productId] || ""} onChange={(event) => onManualAllocationChange(productId, event.target.value)} className="field" /></label>; })}</div> : null}<div className="mt-4 flex items-center justify-between rounded-xl bg-slate-950/50 px-4 py-3 text-sm"><span className="text-slate-400">Allocated</span><span className={`font-semibold ${Math.abs(allocationTotal - amount) < 0.01 ? "text-emerald-300" : "text-amber-300"}`}>{allocationTotal.toFixed(2)} / {amount.toFixed(2)} {form.currency}</span></div></section> : null}
