@@ -353,7 +353,7 @@ export default function Home() {
     }
 
     return records.filter((item) => {
-      const haystack = [item.productName, item.category, item.sourceCountry, item.notes, item.imei || "", item.purchaseDate, item.saleDate]
+      const haystack = [item.productName, item.brand || "", item.category, item.sourceCountry, item.notes, item.imei || "", item.purchaseDate, item.saleDate]
         .join(" ")
         .toLowerCase();
 
@@ -420,6 +420,8 @@ export default function Home() {
     const nextItem: ProductRecord = {
       id: editingId || crypto.randomUUID(),
       productName: form.productName,
+      brand: form.category === "Perfume" ? form.brand.trim() : "",
+      imageUrl: form.category === "Perfume" ? form.imageUrl.trim() : "",
       category: form.category,
       sourceCountry: form.sourceCountry,
       purchaseDate: form.purchaseDate.trim(),
@@ -675,6 +677,8 @@ export default function Home() {
     setEditingId(item.id);
     setForm({
       productName: item.productName,
+      brand: item.brand || "",
+      imageUrl: item.imageUrl || "",
       category: item.category,
       sourceCountry: item.sourceCountry,
       purchaseDate: normalizeDateForInput(item.purchaseDate),

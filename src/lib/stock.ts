@@ -3,6 +3,8 @@ import { BadgeEuro, TableOfContents, PackageSearch, PackageCheck, ShoppingCart, 
 export type ProductRecord = {
   id: string;
   productName: string;
+  brand?: string;
+  imageUrl?: string;
   category: string;
   sourceCountry: string;
   purchaseDate: string;
@@ -27,6 +29,8 @@ export type EuroPurchaseRecord = {
 
 export type ProductFormValues = {
   productName: string;
+  brand: string;
+  imageUrl: string;
   category: string;
   quantity: string;
   sourceCountry: string;
@@ -133,6 +137,8 @@ export type TabId =
 
 export const emptyProductForm: ProductFormValues = {
   productName: "",
+  brand: "",
+  imageUrl: "",
   category: "Phone",
   quantity: "1",
   sourceCountry: "Spain",

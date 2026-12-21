@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Pencil, Trash2 } from "lucide-react";
 import type { ProductRecord } from "@/lib/stock";
 import { getProductBuyCostMAD, getProductStatus, isProductGift } from "@/lib/stock";
@@ -32,11 +33,15 @@ export function ProductCard({ item, averageEuroRate, allocatedExpenseMAD = 0, ca
           <span className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl border ${
             status === "sold" ? "border-emerald-400/15 bg-emerald-400/[0.08] text-emerald-300" : "border-blue-400/15 bg-blue-500/[0.1] text-blue-300"
           }`}>
-            <span className="text-sm font-bold">{item.productName.trim().slice(0, 1).toUpperCase() || "P"}</span>
+            {item.imageUrl ? (
+              <Image src={item.imageUrl} alt={`${item.brand ? `${item.brand} ` : ""}${item.productName}`} width={40} height={40} unoptimized className="h-full w-full rounded-xl object-cover" />
+            ) : (
+              <span className="text-sm font-bold">{item.productName.trim().slice(0, 1).toUpperCase() || "P"}</span>
+            )}
           </span>
           <div className="min-w-0">
             <h3 className="break-words text-base font-semibold tracking-tight text-white sm:text-lg">{item.productName || "Unnamed product"}</h3>
-            <p className="mt-1 text-xs text-slate-400">{item.category} <span className="px-1 text-slate-600">/</span> {item.sourceCountry}</p>
+            <p className="mt-1 text-xs text-slate-400">{item.brand ? `${item.brand} / ` : ""}{item.category} <span className="px-1 text-slate-600">/</span> {item.sourceCountry}</p>
             {item.imei ? <p className="mt-2 break-all font-mono text-[11px] text-blue-200/80">IMEI · {item.imei}</p> : null}
           </div>
         </div>

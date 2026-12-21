@@ -29,15 +29,28 @@ export function ProductForm({ form, canEdit, editingId, effectiveEuroRate, onCha
 
       <form onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm text-slate-100">
-          Product name
+          {form.category === "Perfume" ? "Fragrance name and size" : "Product name"}
           <input
             name="productName"
             value={form.productName}
             onChange={onChange}
-            placeholder="iPhone 14 / jacket / shoes"
+            placeholder={form.category === "Perfume" ? "Libre Eau de Parfum 90 ml" : "iPhone 14 / jacket / shoes"}
             className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none ring-0 transition placeholder:text-slate-400 focus:border-cyan-400"
           />
         </label>
+
+        {form.category === "Perfume" ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm text-slate-100">
+              Brand
+              <input name="brand" value={form.brand} onChange={onChange} placeholder="Yves Saint Laurent" className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-cyan-400" />
+            </label>
+            <label className="block text-sm text-slate-100">
+              Photo URL (optional)
+              <input type="url" name="imageUrl" value={form.imageUrl} onChange={onChange} placeholder="https://..." className="mt-1 w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-cyan-400" />
+            </label>
+          </div>
+        ) : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm text-slate-100">
