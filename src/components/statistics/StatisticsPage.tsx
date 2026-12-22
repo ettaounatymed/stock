@@ -19,7 +19,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { normalizeDateForInput, type ProductRecord, type StockSummary, type TabId } from "@/lib/stock";
+import { getProductStatus, normalizeDateForInput, normalizeProductCategory, type ProductRecord, type StockSummary, type TabId } from "@/lib/stock";
 import { ProfitChart } from "@/components/statistics/ProfitChart";
 import { SalesChart } from "@/components/statistics/SalesChart";
 
@@ -41,6 +41,18 @@ type Metric = {
 export function StatisticsPage({ summary, records, onSelectTab }: StatisticsPageProps) {
   const [purchaseDate, setPurchaseDate] = useState("");
   const soldCategories = summary.categoryProfits.filter((category) => category.soldCount > 0);
+  const stockByCategory = useMemo(
+    () => summary.categoryProfits
+      .filter((category) => category.inStockCount > 0)
+      .map((category) => ({
+        ...category,
+        products: records.filter((item) =>
+          getProductStatus(item) === "in-stock"
+          && normalizeProductCategory(item.category) === category.category
+        ),
+      })),
+    [records, summary.categoryProfits],
+  );
   const dailyProductPurchases = useMemo(() => {
     if (!purchaseDate) {
       return null;
@@ -176,6 +188,49 @@ export function StatisticsPage({ summary, records, onSelectTab }: StatisticsPage
         <section aria-label="Stock and sales charts" className="mt-4 grid gap-4 xl:grid-cols-2">
           <ProfitChart totalProfit={summary.totalProfit} stockValue={summary.stockValue} />
           <SalesChart soldCount={summary.soldCount} inStockCount={summary.inStockCount} />
+        </section>
+
+        <section className="mt-7" aria-labelledby="category-stock-heading">
+          <div className="mb-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300">Available inventory</p>
+            <h3 id="category-stock-heading" className="mt-1 text-lg font-semibold text-white">Current stock by category</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-400">
+              Perfume and every other category are shown separately, with available products and their inventory cost.
+            </p>
+          </div>
+
+          {stockByCategory.length > 0 ? (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {stockByCategory.map((category) => (
+                <article key={category.category} className="rounded-2xl border border-cyan-400/15 bg-[#0a1934]/80 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h4 className="font-semibold text-white">{category.category}</h4>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {category.inStockCount} {category.inStockCount === 1 ? "product" : "products"} available
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-right text-sm font-semibold text-cyan-200">
+                      {category.inventoryCostMAD.toFixed(2)} MAD
+                      <span className="mt-1 block text-[10px] font-normal text-slate-500">inventory cost</span>
+                    </p>
+                  </div>
+                  <ul className="mt-3 max-h-56 space-y-2 overflow-y-auto border-t border-white/[0.07] pt-3">
+                    {category.products.map((product) => (
+                      <li key={product.id} className="text-sm text-slate-200">
+                        {product.productName}
+                        {product.brand ? <span className="ml-1 text-xs text-slate-500">· {product.brand}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-2xl border border-white/[0.07] bg-[#0a1934]/80 p-4 text-sm text-slate-400">
+              No products are currently in stock.
+            </p>
+          )}
         </section>
 
         <section className="mt-7" aria-labelledby="category-profit-heading">
