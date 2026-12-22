@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -18,12 +19,13 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import type { StockSummary, TabId } from "@/lib/stock";
+import { normalizeDateForInput, type ProductRecord, type StockSummary, type TabId } from "@/lib/stock";
 import { ProfitChart } from "@/components/statistics/ProfitChart";
 import { SalesChart } from "@/components/statistics/SalesChart";
 
 type StatisticsPageProps = {
   summary: StockSummary;
+  records: ProductRecord[];
   onSelectTab: (tab: TabId) => void;
 };
 
@@ -36,8 +38,24 @@ type Metric = {
   tone?: "warning";
 };
 
-export function StatisticsPage({ summary, onSelectTab }: StatisticsPageProps) {
+export function StatisticsPage({ summary, records, onSelectTab }: StatisticsPageProps) {
+  const [purchaseDate, setPurchaseDate] = useState("");
   const soldCategories = summary.categoryProfits.filter((category) => category.soldCount > 0);
+  const dailyProductPurchases = useMemo(() => {
+    if (!purchaseDate) {
+      return null;
+    }
+
+    const items = records.filter((item) =>
+      normalizeDateForInput(item.purchaseDate) === purchaseDate
+      && item.buyCurrency !== "MAD"
+    );
+
+    return {
+      count: items.length,
+      eur: items.reduce((total, item) => total + Number(item.buyPriceEUR || 0), 0),
+    };
+  }, [purchaseDate, records]);
   const topProfitCategory = soldCategories.reduce<(typeof soldCategories)[number] | null>(
     (best, category) => !best || category.profitMAD > best.profitMAD ? category : best,
     null,
@@ -121,6 +139,38 @@ export function StatisticsPage({ summary, onSelectTab }: StatisticsPageProps) {
             accent="violet"
             progress={summary.sellThroughRate}
           />
+        </section>
+
+        <section aria-label="Purchases for an exact day" className="mt-4 rounded-2xl border border-cyan-400/15 bg-cyan-400/[0.04] p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300">Exact day purchase</p>
+              <h3 className="mt-1 text-lg font-semibold text-white">Product purchases in EUR</h3>
+            </div>
+            <label className="block text-xs text-slate-400 sm:w-52">
+              Purchase date
+              <input
+                type="date"
+                value={purchaseDate}
+                onChange={(event) => setPurchaseDate(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400"
+              />
+            </label>
+          </div>
+          {dailyProductPurchases ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-white/[0.07] bg-slate-950/40 p-3">
+                <p className="text-xs text-slate-400">Total EUR</p>
+                <p className="mt-1 text-xl font-semibold text-cyan-200">{dailyProductPurchases.eur.toFixed(2)} EUR</p>
+              </div>
+              <div className="rounded-xl border border-white/[0.07] bg-slate-950/40 p-3">
+                <p className="text-xs text-slate-400">Products purchased</p>
+                <p className="mt-1 text-xl font-semibold text-white">{dailyProductPurchases.count}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-4 text-xs text-slate-500">Choose a date to calculate the exact EUR purchase total.</p>
+          )}
         </section>
 
         <section aria-label="Stock and sales charts" className="mt-4 grid gap-4 xl:grid-cols-2">

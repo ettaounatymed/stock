@@ -992,7 +992,7 @@ export default function Home() {
               </article>
             )}
 
-            {activeTab === "statistics" && <StatisticsPage summary={summary} onSelectTab={setActiveTab} />}
+            {activeTab === "statistics" && <StatisticsPage summary={summary} records={records} onSelectTab={setActiveTab} />}
 
             {activeTab === "exchange" && <ExchangePage />}
 
